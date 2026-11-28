@@ -25,16 +25,20 @@ def send_tg_notification(message, photo_path=None):
     if not token or not chat_id:
         return
     try:
+        # 发送文本消息，并检查 API 响应：TG API 失败（401=token错 / 403=未/start过对话 / 400=chat_id错）不会抛异常，
+        # 必须主动检查响应体才能发现，否则通知失败是静默的
         url = f"https://api.telegram.org/bot{token}/sendMessage"
-        requests.post(url, json={"chat_id": chat_id, "text": message, "parse_mode": "HTML"}, timeout=10)
+        resp = requests.post(url, json={"chat_id": chat_id, "text": message, "parse_mode": "HTML"}, timeout=10)
+        print(f"TG sendMessage 响应: HTTP {resp.status_code} -> {resp.text[:200]}")
         if photo_path and os.path.exists(photo_path):
             with open(photo_path, "rb") as f:
-                requests.post(
+                resp2 = requests.post(
                     f"https://api.telegram.org/bot{token}/sendPhoto",
                     data={"chat_id": chat_id, "caption": "Host-Ship 实时画面"},
                     files={"photo": f},
                     timeout=20
                 )
+            print(f"TG sendPhoto 响应: HTTP {resp2.status_code} -> {resp2.text[:200]}")
     except Exception as e:
         print(f"TG 通知异常: {e}")
 
