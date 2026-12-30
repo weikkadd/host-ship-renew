@@ -31,14 +31,15 @@ jobs:
       - name: 🛠️ 安装 Python 运行库
         run: |
           python -m pip install --upgrade pip
-          pip install seleniumbase requests pyautogui
+          pip install seleniumbase "requests[socks]" pyautogui
 
-      # ====== (可选) 如果你在这个脚本也需要开启代理，请在这里添加设置代理的 steps ======
+      # 干净代理出口：Secret PROXY_URL 在下方运行步骤 env 传入（未配置则直连）
       
       - name: 🚀 运行续期脚本
         env:
           HOSTSHIP_EMAIL: ${{ secrets.HOSTSHIP_EMAIL }}
-          HOSTSHIP_PASSWORD: ${{ secrets.HOSTSHIP_PASSWORD }}
+          HOSTSHIP_PASSWORD: ${{ secrets.HOSTSHIP_PASSWORD }}         
+          PROXY_URL: ${{ secrets.PROXY_URL }}
           TG_BOT_TOKEN: ${{ secrets.TG_BOT_TOKEN }}
           TG_CHAT_ID: ${{ secrets.TG_CHAT_ID }}
         run: |
