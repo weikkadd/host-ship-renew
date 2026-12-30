@@ -7,6 +7,7 @@ import time
 import re
 import platform
 import requests
+from datetime import datetime, timedelta
 from seleniumbase import SB; from proxy_support import proxy_kwargs, scrub
 
 
@@ -31,10 +32,28 @@ def update_server_info(text):
 def is_linux() -> bool:
     return platform.system().lower() == "linux"
 
+def _cn_expiry_line():
+    raw = str(SERVER_INFO.get("expires") or "")
+    dt = None
+    for fmt in ("%Y-%m-%d %H:%M:%S", "%Y-%m-%d %H:%M", "%Y-%m-%d", "%Y/%m/%d", "%d/%m/%Y", "%m/%d/%Y", "%d-%m-%Y", "%b %d %Y", "%B %d %Y", "%d %b %Y", "%d %B %Y"):
+        for m in re.finditer(r"[A-Za-z]{3,9} \d{1,2},? \d{4}|\d{1,2} [A-Za-z]{3,9} \d{4}|\d{4}[-/]\d{1,2}[-/]\d{1,2}(?: \d{1,2}:\d{2}(?::\d{2})?)?|\d{1,2}[-/]\d{1,2}[-/]\d{4}", raw):
+            try:
+                dt = datetime.strptime(m.group(0).replace(",", ""), fmt)
+            except ValueError:
+                pass
+    days = SERVER_INFO.get("days_left")
+    if dt is not None:
+        if not str(days).isdigit():
+            days = max(0, (dt.date() - (datetime.utcnow() + timedelta(hours=8)).date()).days)
+        return f"剩余{days}天，到期{dt.month}月{dt.day}日"
+    if str(days).isdigit():
+        return f"剩余{days}天"
+    return "未能获取"
+
 def send_tg_notification(message):
     # 所有 TG 文字通知统一打印服务器名字与到期剩余天数
-    message = f"{message}\n🖥️ 服务器: <b>{SERVER_NAME}</b>\n⏳ 到期剩余: <code>{SERVER_INFO['days_left']}</code>"
-    if SERVER_INFO.get("expires"):
+    message = f"{message}\n🖥️ 服务器: <b>{SERVER_NAME}</b>\n⏳ 到期: {_cn_expiry_line()}"
+    if False:
         message += f"\n📅 到期时间: {SERVER_INFO['expires']}"
     print(message)
     token = os.getenv("TG_BOT_TOKEN")
