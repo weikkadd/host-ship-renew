@@ -164,7 +164,7 @@ def run():
         uc=True,
         test=True,
         locale="en",
-        headed=not is_linux(),
+        headed=True,  # Linux 上靠 xvfb 提供显示；headless 会让 Turnstile 拿不到 token 且 GUI 点击坐标失效
         chromium_arg="--disable-blink-features=AutomationControlled",
     )
     
@@ -174,7 +174,7 @@ def run():
     try:
         with SB(**sb_kwargs) as sb:
             print(f"🚀 打开登录页: {HOSTSHIP_LOGIN}")
-            sb.uc_open_with_reconnect(HOSTSHIP_LOGIN, reconnect_time=8)
+            sb.set_window_size(1600, 1000); sb.uc_open_with_reconnect(HOSTSHIP_LOGIN, reconnect_time=8); sb.set_window_size(1600, 1000)
             time.sleep(8)
 
             user_selector = next((s for s in ("input[name='user']", "input[name='username']", "input[name='email']", "input[autocomplete='username']") if sb.is_element_present(s)), "input[name='user']")  # 精确字段优先，勿用逗号选择器命中首个 text 输入框
@@ -196,8 +196,8 @@ def run():
                     print("🔒 检查 Cloudflare 验证...")
                     already_done = wait_for_turnstile(sb, timeout=5)
                     if not already_done:
-                        for _ in range(6):
-                            try: sb.uc_gui_click_captcha(retry=True)
+                        for attempt in range(6):
+                            try: sb.execute_script("document.querySelector('iframe')?.scrollIntoView({block:'center'})"); time.sleep(1); (sb.uc_gui_handle_captcha() if attempt % 2 else sb.uc_gui_click_captcha(retry=True))
                             except: pass
                             time.sleep(3)
                             if wait_for_turnstile(sb, timeout=8): break
