@@ -20,7 +20,7 @@ PASSWORD = (os.getenv("HOSTSHIP_PASSWORD") or "").strip()
 def is_linux() -> bool:
     return platform.system().lower() == "linux"
 
-def send_tg_notification(message, photo_path=None):
+def send_tg_notification(message):
     token = os.getenv("TG_BOT_TOKEN")
     chat_id = os.getenv("TG_CHAT_ID")
     if not token or not chat_id:
@@ -31,15 +31,6 @@ def send_tg_notification(message, photo_path=None):
         url = f"https://api.telegram.org/bot{token}/sendMessage"
         resp = requests.post(url, json={"chat_id": chat_id, "text": message, "parse_mode": "HTML"}, timeout=10)
         print(f"TG sendMessage 响应: HTTP {resp.status_code} -> {resp.text[:200]}")
-        if photo_path and os.path.exists(photo_path):
-            with open(photo_path, "rb") as f:
-                resp2 = requests.post(
-                    f"https://api.telegram.org/bot{token}/sendPhoto",
-                    data={"chat_id": chat_id, "caption": "Host-Ship 实时画面"},
-                    files={"photo": f},
-                    timeout=20
-                )
-            print(f"TG sendPhoto 响应: HTTP {resp2.status_code} -> {resp2.text[:200]}")
     except Exception as e:
         print(f"TG 通知异常: {scrub(e)}")
 
@@ -138,7 +129,7 @@ def process_renewal(sb):
                         sb.click(confirm_selector)
                         time.sleep(5)
                     else:
-                        print("⚠️ 没有发现二次确认按钮，请检查截图面板是否再次改版。")
+                        print("⚠️ 没有发现二次确认按钮，请检查运行日志面板是否再次改版。")
                 except Exception as e:
                     print(f"点击二次确认按钮时发生异常: {scrub(e)}")
                 
