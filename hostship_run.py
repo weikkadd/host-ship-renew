@@ -77,7 +77,7 @@ def process_renewal(sb):
         if not found:
             print("⚠️ 未能在主页找到 'MANAGE SERVER' 按钮，当前账号下可能没有服务器。")
             sb.save_screenshot("hostship_no_server.png")
-            send_tg_notification("⚠️ <b>Host-Ship 状态</b>\n账号登录成功，但未发现 Manage Server 按钮。", "hostship_no_server.png")
+            send_tg_notification("⚠️ <b>Host-Ship 状态</b>\n账号登录成功，但未发现 Manage Server 按钮。")
             return
 
     except Exception as e:
@@ -109,7 +109,7 @@ def process_renewal(sb):
                 print(f"ℹ️ 按钮显示 '{btn_text}', 已达续期上限(如14天)，无需操作")
                 msg = f"⏳ <b>Host-Ship 续期检查</b>\n服务器剩余: <code>{days_left}</code>\n状态: 已达续期上限无需操作 ({btn_text})"
                 sb.save_screenshot("hostship_limit.png")
-                send_tg_notification(msg, "hostship_limit.png")
+                send_tg_notification(msg)
             else:
                 print(f"🖱️ 按钮显示 '{btn_text}', 尝试点击第一次续期按钮！")
                 sb.click(renew_button_selector)
@@ -136,11 +136,11 @@ def process_renewal(sb):
                 sb.save_screenshot("hostship_renew_success.png")
                 msg = f"🎉 <b>Host-Ship 续期成功</b>\n已成功完成二次确认续期操作！\n原剩余时间: {days_left}"
                 print(msg)
-                send_tg_notification(msg, "hostship_renew_success.png")
+                send_tg_notification(msg)
         else:
             print("⚠️ 未能在详情页找到 'Renew' 按钮组件")
             sb.save_screenshot("hostship_no_renew_btn.png")
-            send_tg_notification("⚠️ <b>Host-Ship 状态</b>\n进入了详情页，但未发现续期组件。", "hostship_no_renew_btn.png")
+            send_tg_notification("⚠️ <b>Host-Ship 状态</b>\n进入了详情页，但未发现续期组件。")
 
     except Exception as e:
          print(f"处理续期状态时发生异常: {scrub(e)}")
@@ -210,7 +210,7 @@ def run():
                 except Exception as e:
                     print(f"❌ 登录动作异常: {scrub(e)}")
                     sb.save_screenshot("hostship_login_error.png")
-                    send_tg_notification("❌ <b>Host-Ship 异常</b>\n执行填表或过盾时发生错误。", "hostship_login_error.png")
+                    send_tg_notification("❌ <b>Host-Ship 异常</b>\n执行填表或过盾时发生错误。")
                     sys.exit(1)
 
             print("🔍 检查登录结果...")
@@ -220,7 +220,7 @@ def run():
             if "login" in current_url or sb.is_element_visible(user_selector):
                 print("❌ 登录失败！页面提示:", sb.get_text("body").replace(EMAIL, "<email>").replace(PASSWORD, "<password>")[:500].replace(chr(10), " | "))
                 sb.save_screenshot("hostship_login_failed.png")
-                send_tg_notification("❌ <b>Host-Ship 登录失败</b>\n请查看截图排查原因（密码错误或被封锁）。", "hostship_login_failed.png")
+                send_tg_notification("❌ <b>Host-Ship 登录失败</b>\n请查看运行日志排查原因（密码错误或被封锁）。")
                 sys.exit(1)
             else:
                 print(f"✅ 登录成功，当前 URL: {current_url}")
