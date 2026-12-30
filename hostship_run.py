@@ -174,7 +174,7 @@ def run():
     try:
         with SB(**sb_kwargs) as sb:
             print(f"🚀 打开登录页: {HOSTSHIP_LOGIN}")
-            sb.set_window_size(1600, 1000); sb.uc_open_with_reconnect(HOSTSHIP_LOGIN, reconnect_time=8); sb.set_window_size(1600, 1000)
+            sb.activate_cdp_mode(HOSTSHIP_LOGIN)  # CDP 模式断开 WebDriver，Turnstile 更易通过；solve_captcha 为其专用过盾
             time.sleep(8)
 
             user_selector = next((s for s in ("input[name='user']", "input[name='username']", "input[name='email']", "input[autocomplete='username']") if sb.is_element_present(s)), "input[name='user']")  # 精确字段优先，勿用逗号选择器命中首个 text 输入框
@@ -197,7 +197,7 @@ def run():
                     already_done = wait_for_turnstile(sb, timeout=5)
                     if not already_done:
                         for attempt in range(6):
-                            try: sb.execute_script("document.querySelector('iframe')?.scrollIntoView({block:'center'})"); time.sleep(1); (sb.uc_gui_handle_captcha() if attempt % 2 else sb.uc_gui_click_captcha(retry=True))
+                            try: sb.execute_script("document.querySelector('iframe')?.scrollIntoView({block:'center'})"); time.sleep(1); (sb.solve_captcha() if attempt % 3 == 0 else sb.uc_gui_click_captcha(retry=True) if attempt % 3 == 1 else sb.uc_gui_handle_captcha())
                             except: pass
                             time.sleep(3)
                             if wait_for_turnstile(sb, timeout=8): break
