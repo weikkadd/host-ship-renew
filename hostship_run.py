@@ -41,7 +41,7 @@ def _cn_expiry_line():
                 dt = datetime.strptime(m.group(0).replace(",", ""), fmt)
             except ValueError:
                 pass
-        _dm = re.search(r"\d+", str(SERVER_INFO.get("days_left") or ""))
+            _dm = re.search(r"\d+", str(SERVER_INFO.get("days_left") or ""))
         days = int(_dm.group(0)) if _dm else None
         if dt is None and days is not None:
             dt =     datetime.utcnow() + timedelta(hours=8, days=days) 
