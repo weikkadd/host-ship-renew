@@ -155,10 +155,10 @@ def process_renewal(sb):
                     print(f"点击二次确认按钮时发生异常: {scrub(e)}")
                 
                 sb.save_screenshot("hostship_renew_success.png")
-                    try:
+                try:
                     update_server_info(sb.get_text("body"))
-                    except Exception:
-                        pass
+                except Exception:
+                    pass
                 msg = f"🎉 <b>Host-Ship 续期成功</b>\n已成功完成二次确认续期操作！"
                 print(msg)
                 send_tg_notification(msg)
