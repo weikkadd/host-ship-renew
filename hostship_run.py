@@ -117,7 +117,7 @@ def process_renewal(sb):
             days_match = re.search(r'EXPIRES.*?\n(\d+\s*Days)', page_text, re.IGNORECASE)
             
         days_left = days_match.group(1) if days_match else "未知天数"
-            update_server_info(page_text)
+        update_server_info(page_text)
         
         print(f"📅 当前续期倒计时: {days_left}")
         
