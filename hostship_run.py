@@ -15,12 +15,28 @@ HOSTSHIP_BASE = "https://panel.host-ship.com"
 HOSTSHIP_LOGIN = f"{HOSTSHIP_BASE}/auth/login"
 EMAIL = (os.getenv("HOSTSHIP_EMAIL") or "").strip()
 PASSWORD = (os.getenv("HOSTSHIP_PASSWORD") or "").strip()
+SERVER_NAME = (os.getenv("SERVER_NAME") or "meuus").strip()
+SERVER_INFO = {"days_left": "未知天数", "expires": None}
+
+def update_server_info(text):
+    # 从页面文本解析到期剩余天数与到期时间，供所有 TG 通知统一打印
+    days = re.search(r"RENEWAL IN\s*(\d+\s*Days)", text or "", re.I) or re.search(r"EXPIRES.*?[\r\n]+(\d+\s*Days)", text or "", re.I)
+    if days:
+        SERVER_INFO["days_left"] = days.group(1)
+    expires = re.search(r"EXPIRES\s*[:\-]?\s*([^\r\n]+)", text or "", re.I)
+    if expires and not re.fullmatch(r"\d+\s*Days", expires.group(1).strip(), re.I):
+        SERVER_INFO["expires"] = expires.group(1).strip()
 
 # ================== 辅助功能 ==================
 def is_linux() -> bool:
     return platform.system().lower() == "linux"
 
 def send_tg_notification(message):
+    # 所有 TG 文字通知统一打印服务器名字与到期剩余天数
+    message = f"{message}\n🖥️ 服务器: <b>{SERVER_NAME}</b>\n⏳ 到期剩余: <code>{SERVER_INFO['days_left']}</code>"
+    if SERVER_INFO.get("expires"):
+        message += f"\n📅 到期时间: {SERVER_INFO['expires']}"
+    print(message)
     token = os.getenv("TG_BOT_TOKEN")
     chat_id = os.getenv("TG_CHAT_ID")
     if not token or not chat_id:
@@ -53,7 +69,11 @@ def wait_for_turnstile(sb, timeout: int = 15) -> bool:
 
 # ================== 续期逻辑 ==================
 def process_renewal(sb):
-    time.sleep(5) 
+    time.sleep(5)
+    try:
+        update_server_info(sb.get_text("body"))
+    except Exception:
+        pass 
     
     # 1. 点击 MANAGE SERVER 进入详情页
     try:
@@ -97,6 +117,7 @@ def process_renewal(sb):
             days_match = re.search(r'EXPIRES.*?\n(\d+\s*Days)', page_text, re.IGNORECASE)
             
         days_left = days_match.group(1) if days_match else "未知天数"
+    update_server_info(page_text)
         
         print(f"📅 当前续期倒计时: {days_left}")
         
@@ -107,7 +128,7 @@ def process_renewal(sb):
             
             if "Limit Reached" in btn_text or "limit reached" in btn_text.lower():
                 print(f"ℹ️ 按钮显示 '{btn_text}', 已达续期上限(如14天)，无需操作")
-                msg = f"⏳ <b>Host-Ship 续期检查</b>\n服务器剩余: <code>{days_left}</code>\n状态: 已达续期上限无需操作 ({btn_text})"
+                msg = f"⏳ <b>Host-Ship 续期检查</b>\n状态: 已达续期上限无需操作 ({btn_text})"
                 sb.save_screenshot("hostship_limit.png")
                 send_tg_notification(msg)
             else:
@@ -134,7 +155,11 @@ def process_renewal(sb):
                     print(f"点击二次确认按钮时发生异常: {scrub(e)}")
                 
                 sb.save_screenshot("hostship_renew_success.png")
-                msg = f"🎉 <b>Host-Ship 续期成功</b>\n已成功完成二次确认续期操作！\n原剩余时间: {days_left}"
+                    try:
+                    update_server_info(sb.get_text("body"))
+                except Exception:
+                    pass
+                msg = f"🎉 <b>Host-Ship 续期成功</b>\n已成功完成二次确认续期操作！"
                 print(msg)
                 send_tg_notification(msg)
         else:
