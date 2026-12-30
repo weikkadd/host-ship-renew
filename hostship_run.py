@@ -12,8 +12,8 @@ from seleniumbase import SB
 # ================== 环境变量 ==================
 HOSTSHIP_BASE = "https://panel.host-ship.com"
 HOSTSHIP_LOGIN = f"{HOSTSHIP_BASE}/auth/login"
-EMAIL = os.getenv("HOSTSHIP_EMAIL")
-PASSWORD = os.getenv("HOSTSHIP_PASSWORD")
+EMAIL = (os.getenv("HOSTSHIP_EMAIL") or "").strip()
+PASSWORD = (os.getenv("HOSTSHIP_PASSWORD") or "").strip()
 
 # ================== 辅助功能 ==================
 def is_linux() -> bool:
@@ -48,7 +48,7 @@ def wait_for_turnstile(sb, timeout: int = 15) -> bool:
     while time.time() - start < timeout:
         try:
             success = sb.execute_script('''
-                var resp = document.querySelector('input[name="cf-turnstile-response"]');
+                var resp = document.querySelector('input[name="cf-turnstile-response"],input[name="g-recaptcha-response"],input[name="h-captcha-response"]'); if (!resp && !document.querySelector('iframe[src*="turnstile"],iframe[src*="recaptcha"],.cf-turnstile')) return true;
                 if (resp && resp.value && resp.value.length > 20) return true;
                 return false;
             ''')
@@ -177,7 +177,7 @@ def run():
             sb.uc_open_with_reconnect(HOSTSHIP_LOGIN, reconnect_time=8)
             time.sleep(8)
 
-            user_selector = "input[name='user'], input[name='username'], input[type='text'], input[type='email']"
+            user_selector = next((s for s in ("input[name='user']", "input[name='username']", "input[name='email']", "input[autocomplete='username']") if sb.is_element_present(s)), "input[name='user']")  # 精确字段优先，勿用逗号选择器命中首个 text 输入框
 
             if "login" in sb.get_current_url() or sb.is_element_visible(user_selector):
                 try:
@@ -185,30 +185,30 @@ def run():
                     sb.wait_for_element_visible(user_selector, timeout=15)
                     
                     sb.clear(user_selector)
-                    sb.type(user_selector, EMAIL)
+                    sb.update_text(user_selector, EMAIL)
                     
-                    pwd_selector = "input[name='password'], input[type='password']"
+                    pwd_selector = next((s for s in ("input[name='password']", "input[type='password']") if sb.is_element_present(s)), "input[name='password']")
                     sb.wait_for_element_visible(pwd_selector, timeout=5)
                     sb.clear(pwd_selector)
-                    sb.type(pwd_selector, PASSWORD)
+                    sb.update_text(pwd_selector, PASSWORD)
                     time.sleep(2)
                     
                     print("🔒 检查 Cloudflare 验证...")
                     already_done = wait_for_turnstile(sb, timeout=5)
                     if not already_done:
-                        for _ in range(3):
-                            try: sb.uc_gui_click_captcha()
+                        for _ in range(6):
+                            try: sb.uc_gui_click_captcha(retry=True)
                             except: pass
                             time.sleep(3)
                             if wait_for_turnstile(sb, timeout=8): break
-                    print("✅ 已通过 Cloudflare 验证 (或本来就没有)")
+                    if not wait_for_turnstile(sb, timeout=3): raise RuntimeError("Cloudflare 验证未通过（未拿到 token），已停止提交；这不是账号密码错误")
                     
                     print("➡️ 寻找并点击提交按钮...")
                     # 兼容 "Complete the security check" 和 "Sign In" 按钮
-                    submit_selector = "button:contains('Complete the security check'), button:contains('Sign In'), button[type='submit']"
+                    submit_selector = "button[type='submit']"
                     
                     if sb.is_element_visible(submit_selector):
-                        sb.click(submit_selector)
+                        sb.update_text(user_selector, EMAIL) if sb.get_value(user_selector) != EMAIL else None; sb.update_text(pwd_selector, PASSWORD) if len(sb.get_value(pwd_selector) or "") != len(PASSWORD) else None; sb.wait_for_element_visible(submit_selector, timeout=15); sb.click(submit_selector)
                     else:
                         print("未找到提交按钮，尝试回车提交...")
                         sb.type(pwd_selector, "\n")
@@ -226,7 +226,7 @@ def run():
             current_url = sb.get_current_url()
             
             if "login" in current_url or sb.is_element_visible(user_selector):
-                print("❌ 登录失败！账号密码错误或被系统阻断。")
+                print("❌ 登录失败！页面提示:", sb.get_text("body").replace(EMAIL, "<email>").replace(PASSWORD, "<password>")[:500].replace(chr(10), " | "))
                 sb.save_screenshot("hostship_login_failed.png")
                 send_tg_notification("❌ <b>Host-Ship 登录失败</b>\n请查看截图排查原因（密码错误或被封锁）。", "hostship_login_failed.png")
                 sys.exit(1)
