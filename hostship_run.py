@@ -117,7 +117,7 @@ def process_renewal(sb):
             days_match = re.search(r'EXPIRES.*?\n(\d+\s*Days)', page_text, re.IGNORECASE)
             
         days_left = days_match.group(1) if days_match else "未知天数"
-    update_server_info(page_text)
+            update_server_info(page_text)
         
         print(f"📅 当前续期倒计时: {days_left}")
         
@@ -157,8 +157,8 @@ def process_renewal(sb):
                 sb.save_screenshot("hostship_renew_success.png")
                     try:
                     update_server_info(sb.get_text("body"))
-                except Exception:
-                    pass
+                    except Exception:
+                        pass
                 msg = f"🎉 <b>Host-Ship 续期成功</b>\n已成功完成二次确认续期操作！"
                 print(msg)
                 send_tg_notification(msg)
