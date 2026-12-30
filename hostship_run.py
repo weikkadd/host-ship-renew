@@ -7,7 +7,8 @@ import time
 import re
 import platform
 import requests
-from seleniumbase import SB
+from seleniumbase import SB; from proxy_support import proxy_kwargs, scrub
+
 
 # ================== 环境变量 ==================
 HOSTSHIP_BASE = "https://panel.host-ship.com"
@@ -40,7 +41,7 @@ def send_tg_notification(message, photo_path=None):
                 )
             print(f"TG sendPhoto 响应: HTTP {resp2.status_code} -> {resp2.text[:200]}")
     except Exception as e:
-        print(f"TG 通知异常: {e}")
+        print(f"TG 通知异常: {scrub(e)}")
 
 # ================== CF 过盾逻辑 ==================
 def wait_for_turnstile(sb, timeout: int = 15) -> bool:
@@ -89,7 +90,7 @@ def process_renewal(sb):
             return
 
     except Exception as e:
-        print(f"进入服务器详情页失败: {e}")
+        print(f"进入服务器详情页失败: {scrub(e)}")
         return
 
     time.sleep(8) # 增加等待时间确保侧边栏加载
@@ -139,7 +140,7 @@ def process_renewal(sb):
                     else:
                         print("⚠️ 没有发现二次确认按钮，请检查截图面板是否再次改版。")
                 except Exception as e:
-                    print(f"点击二次确认按钮时发生异常: {e}")
+                    print(f"点击二次确认按钮时发生异常: {scrub(e)}")
                 
                 sb.save_screenshot("hostship_renew_success.png")
                 msg = f"🎉 <b>Host-Ship 续期成功</b>\n已成功完成二次确认续期操作！\n原剩余时间: {days_left}"
@@ -151,8 +152,8 @@ def process_renewal(sb):
             send_tg_notification("⚠️ <b>Host-Ship 状态</b>\n进入了详情页，但未发现续期组件。", "hostship_no_renew_btn.png")
 
     except Exception as e:
-         print(f"处理续期状态时发生异常: {e}")
-         send_tg_notification(f"❌ <b>Host-Ship 解析异常</b>\n{e}")
+         print(f"处理续期状态时发生异常: {scrub(e)}")
+         send_tg_notification(f"❌ <b>Host-Ship 解析异常</b>\n{scrub(e)}")
 
 # ================== 主流程 ==================
 def run():
@@ -168,8 +169,8 @@ def run():
         chromium_arg="--disable-blink-features=AutomationControlled",
     )
     
-    # 开启代理请取消下方注释（根据你工作流的代理端口填写）
-    # sb_kwargs["proxy"] = "socks5://127.0.0.1:1080"
+    # 干净代理出口（可选）：PROXY_URL 未配置时直连，配置后浏览器全程走代理
+    sb_kwargs.update(proxy_kwargs())  # 干净代理出口：Secret PROXY_URL（http/https/socks5/socks5h），见 proxy_support.py
 
     try:
         with SB(**sb_kwargs) as sb:
@@ -216,7 +217,7 @@ def run():
                     time.sleep(15) 
 
                 except Exception as e:
-                    print(f"❌ 登录动作异常: {e}")
+                    print(f"❌ 登录动作异常: {scrub(e)}")
                     sb.save_screenshot("hostship_login_error.png")
                     send_tg_notification("❌ <b>Host-Ship 异常</b>\n执行填表或过盾时发生错误。", "hostship_login_error.png")
                     sys.exit(1)
@@ -236,8 +237,9 @@ def run():
                 sys.exit(0)
 
     except Exception as e:
-        print(f"脚本致命异常: {e}")
+        print(f"脚本致命异常: {scrub(e)}")
         sys.exit(1)
 
 if __name__ == "__main__":
     run()
+# 
