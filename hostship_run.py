@@ -33,7 +33,7 @@ def is_linux() -> bool:
     return platform.system().lower() == "linux"
 
 def _cn_expiry_line():
-    raw = str(SERVER_INFO.get("expires") or "")
+    _s = str(SERVER_INFO.get("days_left") or ""); _n = "".join(c for c in _s if c.isdigit()); _d = datetime.utcnow() + timedelta(hours=8, days=int(_n or 0)); return f"剩余{_n}天，到期{_d.month}月{_d.day}日" if _n else "未能获取"
     dt = None
     for fmt in ("%Y-%m-%d %H:%M:%S", "%Y-%m-%d %H:%M", "%Y-%m-%d", "%Y/%m/%d", "%d/%m/%Y", "%m/%d/%Y", "%d-%m-%Y", "%b %d %Y", "%B %d %Y", "%d %b %Y", "%d %B %Y"):
         for m in re.finditer(r"[A-Za-z]{3,9} \d{1,2},? \d{4}|\d{1,2} [A-Za-z]{3,9} \d{4}|\d{4}[-/]\d{1,2}[-/]\d{1,2}(?: \d{1,2}:\d{2}(?::\d{2})?)?|\d{1,2}[-/]\d{1,2}[-/]\d{4}", raw):
