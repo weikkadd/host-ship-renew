@@ -14,7 +14,8 @@ GitHub Actions 每 10 天自动登录面板执行一次续期（`30 13 */10 * *`
 | `HOSTSHIP_EMAIL` | 面板登录邮箱 |
 | `HOSTSHIP_PASSWORD` | 面板登录密码 |
 | `TG_BOT_TOKEN` | Telegram Bot Token（可选，用于通知） |
-| `TG_CHAT_ID` | Telegram Chat ID（可选，用于通知） |
+| `TG_CHAT_ID` | Telegram Chat ID（可选，用于文字通知） |
+|`PROXY_URL` | 家宽节点链接或 http/socks5 代理（可选，见下文“家宽节点设置”） |
 
 ## 运行记录自动清理
 
@@ -27,8 +28,8 @@ GitHub Actions 每 10 天自动登录面板执行一次续期（`30 13 */10 * *`
 
 ## 过程截图
 
-每次运行会把 `*.png` 截图作为 artifact 上传（名称带 run id，保留 7 天），便于排查登录 / 续期异常。
+每次运行会把 `*.png` 截图作为 artifact 上传（名称带 run id，保留 7 天），便于排查登录 / 续期异常。Telegram 通知只发送文字，不发送截图。
 
-## 干净代理出口（可选）
+## 家宽节点设置 / 干净代理出口（可选）
 
-配置 Secret `PROXY_URL` 后，浏览器全程走该代理出口（家宽节点等干净 IP），未配置则直连。支持 `http` / `https` / `socks5` / `socks5h`，格式：`socks5://账号:密码@主机:端口` 或 `http://账号:密码@主机:端口`（无账号密码可省略）。也可直接填 vless/vmess/trojan/ss/hysteria2/tuic/anytls 节点链接，脚本会用 sing-box 转成本地 socks5 出口。日志只打印代理协议，主机、账号、密码与出口 IP 均脱敏。
+在 Settings → Secrets and variables → Actions 新建 Secret `PROXY_URL`，填入家宽节点链接或代理地址。配置后浏览器全程走该代理出口（家宽节点等干净 IP），未配置则直连。支持 `http` / `https` / `socks5` / `socks5h`，格式：`socks5://账号:密码@主机:端口` 或 `http://账号:密码@主机:端口`（无账号密码可省略）。也可直接填 vless/vmess/trojan/ss/hysteria2/tuic/anytls 节点链接，脚本会用 sing-box 转成本地 socks5 出口。日志只打印代理协议，主机、账号、密码与出口 IP 均脱敏。真实节点链接只填入 Secret，不要写进 README、代码或日志。
