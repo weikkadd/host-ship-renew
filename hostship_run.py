@@ -41,14 +41,17 @@ def _cn_expiry_line():
                 dt = datetime.strptime(m.group(0).replace(",", ""), fmt)
             except ValueError:
                 pass
-    days = SERVER_INFO.get("days_left")
-    if dt is not None:
-        if not str(days).isdigit():
-            days = max(0, (dt.date() - (datetime.utcnow() + timedelta(hours=8)).date()).days)
-        return f"剩余{days}天，到期{dt.month}月{dt.day}日"
-    if str(days).isdigit():
-        return f"剩余{days}天"
-    return "未能获取"
+        _dm = re.search(r"\d+", str(SERVER_INFO.get("days_left") or ""))
+        days = int(_dm.group(0)) if _dm else None
+        if dt is None and days is not None:
+            dt =     datetime.utcnow() + timedelta(hours=8, days=days) 
+        if dt is not None:
+            if not str(days).isdigit():
+                days = max(0, (dt.date() - (datetime.utcnow() + timedelta(hours=8)).date()).days)
+            return f"剩余{days}天，到期{dt.month}月{dt.day}日"
+        if str(days).isdigit():
+            return f"剩余{days}天"
+        return "未能获取"
 
 def send_tg_notification(message):
     # 所有 TG 文字通知统一打印服务器名字与到期剩余天数
