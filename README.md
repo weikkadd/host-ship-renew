@@ -31,4 +31,4 @@ GitHub Actions 每 10 天自动登录面板执行一次续期（`30 13 */10 * *`
 
 ## 干净代理出口（可选）
 
-配置 Secret `PROXY_URL` 后，浏览器全程走该代理出口（家宽节点等干净 IP），未配置则直连。支持 `http` / `https` / `socks5` / `socks5h`，格式：`socks5://账号:密码@主机:端口` 或 `http://账号:密码@主机:端口`（无账号密码可省略）。不要填 vless/vmess/ss 等节点链接，需先转成 http/socks5 代理端点。日志只打印代理协议，主机、账号、密码与出口 IP 均脱敏。
+配置 Secret `PROXY_URL` 后，浏览器全程走该代理出口（家宽节点等干净 IP），未配置则直连。支持 `http` / `https` / `socks5` / `socks5h`，格式：`socks5://账号:密码@主机:端口` 或 `http://账号:密码@主机:端口`（无账号密码可省略）。也可直接填 vless/vmess/trojan/ss/hysteria2/tuic/anytls 节点链接，脚本会用 sing-box 转成本地 socks5 出口。日志只打印代理协议，主机、账号、密码与出口 IP 均脱敏。
