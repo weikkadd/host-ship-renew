@@ -2,7 +2,7 @@
 
 可以连续  点一次有10天 自动化10天即可
 
-## 自动化
+## 自动化https://panel.host-ship.com/
 
 GitHub Actions 每 10 天自动登录面板执行一次续期（`30 13 */10 * *`，即每月 1/11/21 日 UTC 13:30 = 北京时间 21:30）。
 也可在 Actions → **Host-Ship Auto Renew** → **Run workflow** 手动触发。
